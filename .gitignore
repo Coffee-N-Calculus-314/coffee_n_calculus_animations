@@ -1,0 +1,4 @@
+# Rendered output from manim (re-create it by running the scripts)
+media/
+__pycache__/
+*.pyc
