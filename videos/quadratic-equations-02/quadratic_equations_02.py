@@ -31,6 +31,9 @@ LABEL_SIZE = 28
 PAUSE = 1.0             # short pause between steps
 READ = 2.5              # time to read a line of text
 
+# Labels for the sign of a quantity: SIGN_TEXT["a"][1] is "a > 0", SIGN_TEXT["aD"][0] is "aD = 0"
+SIGN_TEXT = {name: {1: f"{name} > 0", 0: f"{name} = 0", -1: f"{name} < 0"} for name in ("a", "D", "aD")}
+
 
 # ----------------------------------------------------------------------------
 # Helpers
@@ -331,13 +334,15 @@ class DCases(Scene):
             cells.append(row)
 
         # Each graph gets its own label: "a > 0, D > 0", "a > 0, D = 0", ...
-        case_labels = []
-        for row, a_text in zip(cells, ["a > 0", "a < 0"]):
-            for cell, d_text in zip(row, ["D > 0", "D = 0", "D < 0"]):
-                label = MathTex(a_text + r",\ " + d_text, font_size=32)
+        # ... and the product term each label turns into at the end: aD > 0, aD = 0 or aD < 0
+        case_labels, product_labels = [], []
+        for row, a_sign in zip(cells, [1, -1]):
+            for cell, d_sign in zip(row, [1, 0, -1]):
+                label = MathTex(SIGN_TEXT["a"][a_sign] + r",\ " + SIGN_TEXT["D"][d_sign], font_size=32)
                 label.next_to(cell[0], UP, buff=0.4)
                 cell.add(label)
                 case_labels.append(label)
+                product_labels.append(MathTex(SIGN_TEXT["aD"][a_sign * d_sign], font_size=32, color=HIGHLIGHT))
 
         grid = VGroup(*[VGroup(*row).arrange(RIGHT, buff=0.8) for row in cells]).arrange(DOWN, buff=0.3)
         grid.next_to(head, DOWN, buff=0.3)
@@ -372,4 +377,32 @@ class DCases(Scene):
                 self.play(Create(graph), FadeIn(root_dots[3 * r + c], scale=2), run_time=1)
                 self.wait(PAUSE)
         self.play(Write(captions))
+        self.wait(READ)
+
+        # Conclusion: every pair of signs becomes one product term
+        for product, label in zip(product_labels, case_labels):
+            product.move_to(label)
+        self.play(FadeOut(captions))
+        self.play(*[ReplacementTransform(label, product)
+                    for label, product in zip(case_labels, product_labels)], run_time=2)
+        self.wait(PAUSE)
+
+        # Make room under the grid for the conclusion
+        on_screen = Group(*[m for m in self.mobjects if m is not head])
+        self.play(on_screen.animate.scale(0.8).next_to(head, DOWN, buff=0.25))
+
+        conclusion = VGroup(*[
+            Tex(t, font_size=28) for t in [
+                r"$aD > 0$: vertex below the $x$-axis",
+                r"$aD = 0$: vertex on the $x$-axis",
+                r"$aD < 0$: vertex above the $x$-axis",
+            ]
+        ]).arrange(RIGHT, buff=0.6)
+        if conclusion.width > config.frame_width - 1:
+            conclusion.scale_to_fit_width(config.frame_width - 1)
+        reason = Tex(r"(the vertex height is $-\dfrac{D}{4a}$, so its sign is opposite to that of $aD$)",
+                     font_size=24, color=MUTED)
+        VGroup(conclusion, reason).arrange(DOWN, buff=0.25).to_edge(DOWN, buff=0.35)
+        self.play(Write(conclusion))
+        self.play(FadeIn(reason))
         self.wait(READ)
