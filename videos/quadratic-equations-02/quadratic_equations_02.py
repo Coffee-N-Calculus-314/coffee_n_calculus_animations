@@ -326,12 +326,21 @@ class DCases(Scene):
             row = []
             for k in shifts:
                 f = lambda x, a=a, k=k: a * (x**2 + k)
-                ax, labels = make_axes(x_range, y_range, 3.2, 2.1)
+                ax, labels = make_axes(x_range, y_range, 3.2, 1.9)
                 row.append(VGroup(ax, labels, plot_clipped(ax, f, x_range, y_range)))
             cells.append(row)
 
-        grid = VGroup(*[VGroup(*row).arrange(RIGHT, buff=0.7) for row in cells]).arrange(DOWN, buff=0.45)
-        grid.next_to(head, DOWN, buff=0.75).shift(RIGHT * 0.5)
+        # Each graph gets its own label: "a > 0, D > 0", "a > 0, D = 0", ...
+        case_labels = []
+        for row, a_text in zip(cells, ["a > 0", "a < 0"]):
+            for cell, d_text in zip(row, ["D > 0", "D = 0", "D < 0"]):
+                label = MathTex(a_text + r",\ " + d_text, font_size=32)
+                label.next_to(cell[0], UP, buff=0.4)
+                cell.add(label)
+                case_labels.append(label)
+
+        grid = VGroup(*[VGroup(*row).arrange(RIGHT, buff=0.8) for row in cells]).arrange(DOWN, buff=0.3)
+        grid.next_to(head, DOWN, buff=0.3)
 
         # Points where each graph meets the x-axis (placed after the grid is in position)
         root_dots = []
@@ -345,16 +354,8 @@ class DCases(Scene):
                     dots.add(Dot(ax.c2p(0, 0), color=HIGHLIGHT))
                 root_dots.append(dots)
 
-        headers = VGroup(*[
-            MathTex(t, font_size=32).next_to(cells[0][i], UP, buff=0.15)
-            for i, t in enumerate(["D > 0", "D = 0", "D < 0"])
-        ])
-        row_labels = VGroup(*[
-            MathTex(t, font_size=32).next_to(cells[i][0], LEFT, buff=0.3)
-            for i, t in enumerate(["a > 0", "a < 0"])
-        ])
         captions = VGroup(*[
-            Tex(t, font_size=24).next_to(cells[1][i], DOWN, buff=0.2)
+            Tex(t, font_size=24).next_to(cells[1][i][0], DOWN, buff=0.2)
             for i, t in enumerate([
                 r"cuts the $x$-axis at two points\\(two real roots)",
                 r"touches the $x$-axis\\(equal roots)",
@@ -362,13 +363,13 @@ class DCases(Scene):
             ])
         ])
 
-        self.play(FadeIn(headers))
+        # One graph at a time: its label, its axes, then the curve and where it meets the x-axis
         for r in range(2):
-            self.play(Write(row_labels[r]))
             for c in range(3):
-                ax, labels, graph = cells[r][c]
+                ax, labels, graph, label = cells[r][c]
+                self.play(Write(label), run_time=0.8)
                 self.play(Create(ax), FadeIn(labels), run_time=0.6)
                 self.play(Create(graph), FadeIn(root_dots[3 * r + c], scale=2), run_time=1)
-            self.wait(PAUSE)
+                self.wait(PAUSE)
         self.play(Write(captions))
         self.wait(READ)
