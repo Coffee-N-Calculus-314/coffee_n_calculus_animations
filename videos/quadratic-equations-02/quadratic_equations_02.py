@@ -9,7 +9,6 @@ Each Scene class is one section of the video, in this order:
     EffectOfC       Subtopic 2.1 (iii) c decides where the graph meets the y-axis
     VertexHeight    Subtopic 2.1 (iv)  -D/4a decides whether the vertex is above or below the x-axis
     DCases          Subtopic 2.1 (v)   D decides how many times the graph meets the x-axis
-    Recap           Key formulas
 
 Render one scene:
     manim -pql videos/quadratic-equations-02/quadratic_equations_02.py ParabolaParts
@@ -372,30 +371,4 @@ class DCases(Scene):
                 self.play(Create(graph), FadeIn(root_dots[3 * r + c], scale=2), run_time=1)
             self.wait(PAUSE)
         self.play(Write(captions))
-        self.wait(READ)
-
-
-# ----------------------------------------------------------------------------
-# Recap: key formulas
-# ----------------------------------------------------------------------------
-class Recap(Scene):
-    def construct(self):
-        head = title("Key formulas")
-        self.play(Write(head))
-
-        lines = bullets(
-            r"$y = ax^2 + bx + c \ (a \neq 0)$ is a parabola; \quad $D = b^2 - 4ac$",
-            r"Vertex: $\left(-\dfrac{b}{2a},\, -\dfrac{D}{4a}\right)$; \quad axis of symmetry: $x = -\dfrac{b}{2a}$",
-            r"$y$-intercept: $(0,\, c)$",
-            r"$a > 0$: opens upward; \quad $a < 0$: opens downward",
-            r"$D > 0$: cuts the $x$-axis twice; \quad $D = 0$: touches it; \quad $D < 0$: does not meet it",
-            size=32, buff=0.45,
-        )
-        if lines.width > config.frame_width - 1:
-            lines.scale_to_fit_width(config.frame_width - 1)
-        lines.move_to(DOWN * 0.4)
-
-        for line in lines:
-            self.play(Write(line))
-            self.wait(PAUSE)
         self.wait(READ)
