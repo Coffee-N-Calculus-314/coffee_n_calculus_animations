@@ -3,12 +3,16 @@ Quadratic Equations - Video 02: the graph of a quadratic.
 
 Each Scene class is one section of the video, in this order:
 
-    ParabolaParts   Subtopic 1.1  What is a parabola? (roots, y-intercept, axis, vertex)
-    EffectOfA       Subtopic 2.1 (i)   a decides which way the parabola opens
-    EffectOfB       Subtopic 2.1 (ii)  b, with a, decides whether the vertex is left or right
-    EffectOfC       Subtopic 2.1 (iii) c decides where the graph meets the y-axis
-    VertexHeight    Subtopic 2.1 (iv)  -D/4a decides whether the vertex is above or below the x-axis
-    DCases          Subtopic 2.1 (v)   D decides how many times the graph meets the x-axis
+    ParabolaParts   Topic 1       How to plot a parabola? (roots, y-intercept, axis, vertex)
+    EffectOfA       Topic 2 (i)   a decides which way the parabola opens
+    EffectOfB       Topic 2 (ii)  b, with a, decides whether the vertex is left or right
+    EffectOfC       Topic 2 (iii) c decides where the graph meets the y-axis
+    VertexHeight    Topic 2 (iv)  -D/4a decides whether the vertex is above or below the x-axis
+    DCases          Topic 2 (v)   D decides how many times the graph meets the x-axis;
+                                  the sign of aD decides the side of the vertex
+    Question211     Question 2.1.1  signs of a, b, c, D from a graph
+    Question212     Question 2.1.2  pick the graph for a > 0, b < 0, c < 0 (by elimination)
+    Question213     Question 2.1.3  match abc and abc/D with graphs (matrix match)
 
 Render one scene:
     manim -pql videos/quadratic-equations-02/quadratic_equations_02.py ParabolaParts
@@ -22,27 +26,43 @@ from manim import *
 # ----------------------------------------------------------------------------
 CURVE = BLUE_C          # the parabola
 HIGHLIGHT = YELLOW      # points and results we want the eye on
-MUTED = GREY_B          # axes of symmetry, side notes
+MUTED = GREY_B          # axes of symmetry, side notes, options that are ruled out
 
 TITLE_SIZE = 40
+SUBTITLE_SIZE = 32
 BODY_SIZE = 34
 LABEL_SIZE = 28
 
 PAUSE = 1.0             # short pause between steps
 READ = 2.5              # time to read a line of text
+TRY_IT = 5.0            # time the question stays up before the solution starts
+
+TOPIC_2 = r"$a$, $b$, $c$, $D$ of a Parabola"
 
 # Labels for the sign of a quantity: SIGN_TEXT["a"][1] is "a > 0", SIGN_TEXT["aD"][0] is "aD = 0"
-SIGN_TEXT = {name: {1: f"{name} > 0", 0: f"{name} = 0", -1: f"{name} < 0"} for name in ("a", "D", "aD")}
+SIGN_TEXT = {
+    name: {1: f"{name} > 0", 0: f"{name} = 0", -1: f"{name} < 0"}
+    for name in ("a", "b", "c", "D", "aD", "abc", r"\dfrac{abc}{D}")
+}
 
 
 # ----------------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------------
-def title(text):
-    head = Tex(text, font_size=TITLE_SIZE).to_edge(UP, buff=0.4)
-    if head.width > config.frame_width - 1:
-        head.scale_to_fit_width(config.frame_width - 1)
-    return head
+def fit_width(mob, width=None):
+    width = width or config.frame_width - 1
+    if mob.width > width:
+        mob.scale_to_fit_width(width)
+    return mob
+
+
+def headings(main, sub=None):
+    """The clip's heading, with an optional sub-heading under it."""
+    group = VGroup(Tex(main, font_size=TITLE_SIZE))
+    if sub:
+        group.add(Tex(sub, font_size=SUBTITLE_SIZE, color=MUTED))
+    group.arrange(DOWN, buff=0.15).to_edge(UP, buff=0.35)
+    return fit_width(group)
 
 
 def bullets(*lines, size=BODY_SIZE, buff=0.3):
@@ -58,7 +78,8 @@ def visible_x_range(f, x_range, y_range, samples=2000):
     return [inside[0], inside[-1]]
 
 
-def make_axes(x_range, y_range, width, height, **kwargs):
+def make_axes(x_range, y_range, width, height, hide=None, **kwargs):
+    """Axes without ticks. hide="x" or hide="y" leaves out an axis that the sketch doesn't need."""
     ax = Axes(
         x_range=[x_range[0], x_range[1], 1],
         y_range=[y_range[0], y_range[1], 1],
@@ -67,9 +88,15 @@ def make_axes(x_range, y_range, width, height, **kwargs):
         axis_config={"include_ticks": False, "stroke_width": 2, "tip_width": 0.18, "tip_height": 0.18},
         **kwargs,
     )
-    labels = ax.get_axis_labels(
-        MathTex("x", font_size=LABEL_SIZE), MathTex("y", font_size=LABEL_SIZE)
-    )
+    labels = VGroup()
+    if hide != "x":
+        labels.add(ax.get_x_axis_label(MathTex("x", font_size=LABEL_SIZE)))
+    else:
+        ax.x_axis.set_opacity(0)   # kept (invisible) so coordinates still work
+    if hide != "y":
+        labels.add(ax.get_y_axis_label(MathTex("y", font_size=LABEL_SIZE)))
+    else:
+        ax.y_axis.set_opacity(0)
     return ax, labels
 
 
@@ -80,10 +107,10 @@ def plot_clipped(ax, f, x_range, y_range, color=CURVE):
 class Panel(VGroup):
     """A small labelled sketch: axes, the curve, and a caption above it."""
 
-    def __init__(self, f, caption, x_range=(-3, 3), y_range=(-3, 3), width=5.2, height=3.6):
-        self.ax, self.axis_labels = make_axes(x_range, y_range, width, height)
+    def __init__(self, f, caption, x_range=(-3, 3), y_range=(-3, 3), width=5.2, height=3.6, hide=None):
+        self.ax, self.axis_labels = make_axes(x_range, y_range, width, height, hide=hide)
         self.graph = plot_clipped(self.ax, f, x_range, y_range)
-        self.caption = Tex(caption, font_size=LABEL_SIZE + 2).next_to(self.ax, UP, buff=0.55)
+        self.caption = Tex(caption, font_size=LABEL_SIZE + 2).next_to(self.ax, UP, buff=0.5)
         super().__init__(self.ax, self.axis_labels, self.graph, self.caption)
 
     def vertex_dot(self, h, k):
@@ -98,13 +125,21 @@ def show_panel(scene, panel):
     scene.play(Create(panel.graph), Write(panel.caption))
 
 
+def step(reason, result, size=28):
+    """One line of a solution: the reason, then what follows from it, indented below."""
+    group = VGroup(Tex(reason, font_size=size), Tex(result, font_size=size))
+    group.arrange(DOWN, aligned_edge=LEFT, buff=0.12)
+    group[1].shift(RIGHT * 0.4)
+    return group
+
+
 # ----------------------------------------------------------------------------
-# Subtopic 1.1: What is a parabola?
+# Topic 1: How to plot a parabola?
 # ----------------------------------------------------------------------------
 class ParabolaParts(Scene):
     def construct(self):
-        head = title("What is a parabola?")
-        self.play(Write(head))
+        heads = headings("How to plot a parabola?")
+        self.play(Write(heads))
 
         definition = Tex(
             r"The graph of $y = ax^2 + bx + c$, where $a, b, c \in \mathbb{R}$ and $a \neq 0$,\\"
@@ -139,9 +174,7 @@ class ParabolaParts(Scene):
         panel = VGroup(eq, roots_1, roots_2, y_int, axis, disc, vertex).arrange(
             DOWN, aligned_edge=LEFT, buff=0.35
         )
-        max_width = config.frame_width / 2 - 1.0
-        if panel.width > max_width:
-            panel.scale_to_fit_width(max_width)
+        fit_width(panel, config.frame_width / 2 - 1.0)
         panel.next_to(ax, RIGHT, buff=0.5).align_to(ax, UP)
 
         self.play(Create(ax), FadeIn(axis_labels))
@@ -184,16 +217,16 @@ class ParabolaParts(Scene):
 
 
 # ----------------------------------------------------------------------------
-# Subtopic 2.1 (i): a decides which way the parabola opens
+# Topic 2 (i): a decides which way the parabola opens
 # ----------------------------------------------------------------------------
 class EffectOfA(Scene):
     def construct(self):
-        head = title(r"(i) $a$ decides which way the parabola opens")
-        self.play(Write(head))
+        heads = headings(TOPIC_2, r"(i) $a$ decides which way the parabola opens")
+        self.play(Write(heads))
 
         up = Panel(lambda x: x**2 - 1, r"$a > 0$: opens upward")
         down = Panel(lambda x: -(x**2) + 1, r"$a < 0$: opens downward")
-        VGroup(up, down).arrange(RIGHT, buff=1.0).move_to(DOWN * 0.4)
+        VGroup(up, down).arrange(RIGHT, buff=1.0).next_to(heads, DOWN, buff=0.7)
 
         show_panel(self, up)
         self.wait(PAUSE)
@@ -202,22 +235,23 @@ class EffectOfA(Scene):
 
 
 # ----------------------------------------------------------------------------
-# Subtopic 2.1 (ii): b, together with a, decides whether the vertex is left or right
+# Topic 2 (ii): b, together with a, decides whether the vertex is left or right
+# (only left/right of the y-axis matters here, so the x-axis is left out)
 # ----------------------------------------------------------------------------
 class EffectOfB(Scene):
     def construct(self):
-        head = title(r"(ii) $b$, together with $a$, decides where the vertex lies")
-        rule = Tex(r"The vertex is at $x = -\dfrac{b}{2a}$", font_size=BODY_SIZE).next_to(head, DOWN, buff=0.3)
+        heads = headings(TOPIC_2, r"(ii) $b$, together with $a$, decides where the vertex lies")
+        rule = Tex(r"The vertex is at $x = -\dfrac{b}{2a}$", font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(head))
+        self.play(Write(heads))
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-5, 5), (-1, 7)
         right = Panel(lambda x: x**2 - 4 * x + 5, r"$-\dfrac{b}{2a} > 0$: vertex right of the $y$-axis",
-                      x_range, y_range, width=5.2, height=3.4)
+                      x_range, y_range, width=5.2, height=3.0, hide="x")
         left = Panel(lambda x: x**2 + 4 * x + 5, r"$-\dfrac{b}{2a} < 0$: vertex left of the $y$-axis",
-                     x_range, y_range, width=5.2, height=3.4)
-        VGroup(right, left).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.4)
+                     x_range, y_range, width=5.2, height=3.0, hide="x")
+        VGroup(right, left).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.35)
 
         for panel, h in [(right, 2), (left, -2)]:
             show_panel(self, panel)
@@ -225,25 +259,27 @@ class EffectOfB(Scene):
             self.wait(PAUSE)
         self.wait(READ)
 
-        # Same picture, as a rule about the signs of a and b
-        self.play(*[FadeOut(m) for m in self.mobjects if m not in (head, note)])
-        rules = bullets(
-            r"$a,\, b$ opposite signs $\Rightarrow -\dfrac{b}{2a} > 0$: vertex on the right",
-            r"$a,\, b$ same sign $\Rightarrow -\dfrac{b}{2a} < 0$: vertex on the left",
-            r"$b = 0 \Rightarrow$ vertex on the $y$-axis",
-            size=30,
-        ).to_edge(LEFT, buff=0.5).shift(DOWN * 0.3)
+        # Same picture, as a rule about the sign of ab
+        self.play(*[FadeOut(m) for m in self.mobjects if m not in (heads, note)])
+        rules = VGroup(
+            step(r"$a,\, b$ opposite signs $\Rightarrow ab < 0$",
+                 r"$\Rightarrow -\dfrac{b}{2a} > 0$: vertex on the right", 30),
+            step(r"$a,\, b$ same sign $\Rightarrow ab > 0$",
+                 r"$\Rightarrow -\dfrac{b}{2a} < 0$: vertex on the left", 30),
+            Tex(r"$b = 0 \Rightarrow$ vertex on the $y$-axis", font_size=30),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.45)
+        fit_width(rules, 6.4).to_edge(LEFT, buff=0.5).shift(DOWN * 0.5)
 
         # Slide b from 4 to -4 (a = 1): the vertex crosses the y-axis at b = 0
         b = ValueTracker(4)
         demo_y = (-1, 8)
-        ax, axis_labels = make_axes((-5, 5), demo_y, 5.2, 4.6)
-        VGroup(ax, axis_labels).to_edge(RIGHT, buff=0.4).shift(DOWN * 0.3)
+        ax, axis_labels = make_axes((-5, 5), demo_y, 5.2, 4.4, hide="x")
+        VGroup(ax, axis_labels).to_edge(RIGHT, buff=0.4).shift(DOWN * 0.6)
         f = lambda x: x**2 + b.get_value() * x + 5
         graph = always_redraw(lambda: plot_clipped(ax, f, (-5, 5), demo_y))
         vertex = always_redraw(lambda: Dot(ax.c2p(-b.get_value() / 2, f(-b.get_value() / 2)), color=HIGHLIGHT))
         readout = VGroup(MathTex("a = 1,\\ b =", font_size=32), DecimalNumber(4, num_decimal_places=1, font_size=32))
-        readout.arrange(RIGHT, buff=0.15).next_to(ax, UP, buff=0.55)
+        readout.arrange(RIGHT, buff=0.15).next_to(ax, UP, buff=0.35)
         readout[1].add_updater(lambda m: m.set_value(b.get_value()))
 
         self.play(Write(rules[0]), Write(rules[1]), run_time=2)
@@ -257,21 +293,21 @@ class EffectOfB(Scene):
 
 
 # ----------------------------------------------------------------------------
-# Subtopic 2.1 (iii): c decides where the graph meets the y-axis
+# Topic 2 (iii): c decides where the graph meets the y-axis
 # ----------------------------------------------------------------------------
 class EffectOfC(Scene):
     def construct(self):
-        head = title(r"(iii) $c$ decides where the graph meets the $y$-axis")
+        heads = headings(TOPIC_2, r"(iii) $c$ decides where the graph meets the $y$-axis")
         rule = Tex(r"Put $x = 0$: $y = c$, so the graph meets the $y$-axis at $(0,\, c)$",
-                   font_size=BODY_SIZE).next_to(head, DOWN, buff=0.3)
+                   font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(head))
+        self.play(Write(heads))
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 5), (-5, 6)
-        above = Panel(lambda x: x**2 - 4 * x + 3, r"$c > 0$: above the origin", x_range, y_range, height=3.8)
-        below = Panel(lambda x: x**2 - 2 * x - 3, r"$c < 0$: below the origin", x_range, y_range, height=3.8)
-        VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.4)
+        above = Panel(lambda x: x**2 - 4 * x + 3, r"$c > 0$: above the origin", x_range, y_range, height=3.2)
+        below = Panel(lambda x: x**2 - 2 * x - 3, r"$c < 0$: below the origin", x_range, y_range, height=3.2)
+        VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.3)
 
         for panel, c in [(above, 3), (below, -3)]:
             show_panel(self, panel)
@@ -287,23 +323,23 @@ class EffectOfC(Scene):
 
 
 # ----------------------------------------------------------------------------
-# Subtopic 2.1 (iv): -D/4a decides whether the vertex is above or below the x-axis
+# Topic 2 (iv): -D/4a decides whether the vertex is above or below the x-axis
 # ----------------------------------------------------------------------------
 class VertexHeight(Scene):
     def construct(self):
-        head = title(r"(iv) $D$ decides whether the vertex is above or below the $x$-axis")
+        heads = headings(TOPIC_2, r"(iv) $D$ decides whether the vertex is above or below the $x$-axis")
         rule = Tex(r"The $y$-coordinate of the vertex is $-\dfrac{D}{4a}$", font_size=BODY_SIZE)
-        rule.next_to(head, DOWN, buff=0.3)
+        rule.next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(head))
+        self.play(Write(heads))
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 4), (-5, 6)
         above = Panel(lambda x: x**2 - 2 * x + 3, r"$-\dfrac{D}{4a} > 0$: vertex above the $x$-axis",
-                      x_range, y_range, height=3.8)
+                      x_range, y_range, height=3.3)
         below = Panel(lambda x: x**2 - 2 * x - 3, r"$-\dfrac{D}{4a} < 0$: vertex below the $x$-axis",
-                      x_range, y_range, height=3.8)
-        VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.4)
+                      x_range, y_range, height=3.3)
+        VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.3)
 
         for panel, k in [(above, 2), (below, -4)]:
             show_panel(self, panel)
@@ -315,12 +351,14 @@ class VertexHeight(Scene):
 
 
 # ----------------------------------------------------------------------------
-# Subtopic 2.1 (v): D decides how many times the graph meets the x-axis
+# Topic 2 (v): D decides how many times the graph meets the x-axis,
+# and the sign of aD decides which side of the x-axis the vertex is on
+# (only the x-axis matters here, so the y-axis is left out)
 # ----------------------------------------------------------------------------
 class DCases(Scene):
     def construct(self):
-        head = title(r"(v) $D$ decides how many times the graph meets the $x$-axis")
-        self.play(Write(head))
+        heads = headings(TOPIC_2, r"(v) $D$ decides how many times the graph meets the $x$-axis")
+        self.play(Write(heads))
 
         x_range, y_range = (-2.5, 2.5), (-2.5, 2.5)
         shifts = [-1, 0, 1]   # a > 0: x^2 - 1 (D > 0), x^2 (D = 0), x^2 + 1 (D < 0)
@@ -329,23 +367,23 @@ class DCases(Scene):
             row = []
             for k in shifts:
                 f = lambda x, a=a, k=k: a * (x**2 + k)
-                ax, labels = make_axes(x_range, y_range, 3.2, 1.9)
+                ax, labels = make_axes(x_range, y_range, 3.2, 1.65, hide="y")
                 row.append(VGroup(ax, labels, plot_clipped(ax, f, x_range, y_range)))
             cells.append(row)
 
-        # Each graph gets its own label: "a > 0, D > 0", "a > 0, D = 0", ...
-        # ... and the product term each label turns into at the end: aD > 0, aD = 0 or aD < 0
-        case_labels, product_labels = [], []
+        # Each graph gets its own label ("a > 0, D > 0", ...) and the product term it turns into at the end
+        case_labels, product_labels, products = [], [], []
         for row, a_sign in zip(cells, [1, -1]):
             for cell, d_sign in zip(row, [1, 0, -1]):
                 label = MathTex(SIGN_TEXT["a"][a_sign] + r",\ " + SIGN_TEXT["D"][d_sign], font_size=32)
-                label.next_to(cell[0], UP, buff=0.4)
+                label.next_to(cell[0], UP, buff=0.25)
                 cell.add(label)
                 case_labels.append(label)
                 product_labels.append(MathTex(SIGN_TEXT["aD"][a_sign * d_sign], font_size=32, color=HIGHLIGHT))
+                products.append(a_sign * d_sign)
 
         grid = VGroup(*[VGroup(*row).arrange(RIGHT, buff=0.8) for row in cells]).arrange(DOWN, buff=0.3)
-        grid.next_to(head, DOWN, buff=0.3)
+        grid.next_to(heads, DOWN, buff=0.25)
 
         # Points where each graph meets the x-axis (placed after the grid is in position)
         root_dots = []
@@ -360,7 +398,7 @@ class DCases(Scene):
                 root_dots.append(dots)
 
         captions = VGroup(*[
-            Tex(t, font_size=24).next_to(cells[1][i][0], DOWN, buff=0.2)
+            Tex(t, font_size=24).next_to(cells[1][i][0], DOWN, buff=0.15)
             for i, t in enumerate([
                 r"cuts the $x$-axis at two points\\(two real roots)",
                 r"touches the $x$-axis\\(equal roots)",
@@ -368,7 +406,7 @@ class DCases(Scene):
             ])
         ])
 
-        # One graph at a time: its label, its axes, then the curve and where it meets the x-axis
+        # One graph at a time: its label, its axis, then the curve and where it meets the x-axis
         for r in range(2):
             for c in range(3):
                 ax, labels, graph, label = cells[r][c]
@@ -379,7 +417,7 @@ class DCases(Scene):
         self.play(Write(captions))
         self.wait(READ)
 
-        # Conclusion: every pair of signs becomes one product term
+        # Every pair of signs becomes one product term
         for product, label in zip(product_labels, case_labels):
             product.move_to(label)
         self.play(FadeOut(captions))
@@ -388,8 +426,8 @@ class DCases(Scene):
         self.wait(PAUSE)
 
         # Make room under the grid for the conclusion
-        on_screen = Group(*[m for m in self.mobjects if m is not head])
-        self.play(on_screen.animate.scale(0.8).next_to(head, DOWN, buff=0.25))
+        on_screen = Group(*[m for m in self.mobjects if m is not heads])
+        self.play(on_screen.animate.scale(0.8).next_to(heads, DOWN, buff=0.2))
 
         conclusion = VGroup(*[
             Tex(t, font_size=28) for t in [
@@ -398,11 +436,246 @@ class DCases(Scene):
                 r"$aD < 0$: vertex above the $x$-axis",
             ]
         ]).arrange(RIGHT, buff=0.6)
-        if conclusion.width > config.frame_width - 1:
-            conclusion.scale_to_fit_width(config.frame_width - 1)
+        fit_width(conclusion)
         reason = Tex(r"(the vertex height is $-\dfrac{D}{4a}$, so its sign is opposite to that of $aD$)",
                      font_size=24, color=MUTED)
-        VGroup(conclusion, reason).arrange(DOWN, buff=0.25).to_edge(DOWN, buff=0.35)
-        self.play(Write(conclusion))
+        VGroup(conclusion, reason).arrange(DOWN, buff=0.25).to_edge(DOWN, buff=0.3)
+
+        # Circle the two graphs of each case (aD > 0, then = 0, then < 0), then let the circles fade
+        flat_cells = [cell for row in cells for cell in row]
+        for line, sign in zip(conclusion, [1, 0, -1]):
+            rings = VGroup(*[
+                SurroundingRectangle(VGroup(flat_cells[i][0], flat_cells[i][2], product_labels[i]),
+                                     color=HIGHLIGHT, corner_radius=0.25, buff=0.12)
+                for i, p in enumerate(products) if p == sign
+            ])
+            self.play(Create(rings), Write(line))
+            self.wait(1)
+            self.play(FadeOut(rings))
         self.play(FadeIn(reason))
+        self.wait(READ)
+
+
+# ----------------------------------------------------------------------------
+# Questions on Topic 2
+# ----------------------------------------------------------------------------
+class Question211(Scene):
+    """Signs of a, b, c and D from a graph."""
+
+    def construct(self):
+        heads = headings(TOPIC_2, "Question 2.1.1")
+        question = Tex(r"From the graph of $y = ax^2 + bx + c$, find the signs of $a$, $b$, $c$ and $D$.",
+                       font_size=30)
+        fit_width(question).next_to(heads, DOWN, buff=0.3)
+
+        h, k = 1.2, 2.0
+        f = lambda x: -((x - h) ** 2) + k
+        x_range, y_range = (-2, 4), (-3, 3)
+        ax, labels = make_axes(x_range, y_range, 5.4, 4.2)
+        graph = plot_clipped(ax, f, x_range, y_range)
+        VGroup(ax, labels, graph).next_to(question, DOWN, buff=0.5).to_edge(LEFT, buff=0.5)
+
+        self.play(Write(heads))
+        self.play(Write(question))
+        self.play(Create(ax), FadeIn(labels))
+        self.play(Create(graph), run_time=1.5)
+        self.wait(TRY_IT)
+
+        steps = VGroup(
+            step(r"Opens downward", r"$\Rightarrow a < 0$"),
+            step(r"Vertex right of the $y$-axis",
+                 r"$\Rightarrow -\dfrac{b}{2a} > 0 \Rightarrow ab < 0 \Rightarrow b > 0$"),
+            step(r"Vertex above the $x$-axis (it cuts the $x$-axis twice)",
+                 r"$\Rightarrow -\dfrac{D}{4a} > 0 \Rightarrow aD < 0 \Rightarrow D > 0$"),
+            step(r"Meets the $y$-axis above $O$", r"$\Rightarrow c > 0$"),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
+        fit_width(steps, 6.6).next_to(ax, RIGHT, buff=0.4).next_to(question, DOWN, buff=0.35, coor_mask=[0, 1, 0])
+        answer = MathTex(r"a < 0,\quad b > 0,\quad c > 0,\quad D > 0", font_size=32, color=HIGHLIGHT)
+        answer.next_to(steps, DOWN, buff=0.3).align_to(steps, LEFT)
+        box = SurroundingRectangle(answer, color=HIGHLIGHT, buff=0.15)
+
+        vertex = Dot(ax.c2p(h, k), color=HIGHLIGHT)
+        axis_line = DashedLine(ax.c2p(h, y_range[0]), ax.c2p(h, y_range[1]), color=MUTED)
+        height = DashedLine(ax.c2p(h, 0), ax.c2p(h, k), color=HIGHLIGHT)
+        roots = VGroup(*[Dot(ax.c2p(h + s * np.sqrt(k), 0), color=HIGHLIGHT) for s in (-1, 1)])
+        y_int = Dot(ax.c2p(0, f(0)), color=HIGHLIGHT)
+
+        self.play(Write(steps[0]), Indicate(graph, color=HIGHLIGHT))
+        self.wait(READ)
+        self.play(Write(steps[1]), Create(axis_line), FadeIn(vertex, scale=2))
+        self.wait(READ)
+        self.play(Write(steps[2]), FadeOut(axis_line), Create(height), FadeIn(roots, scale=2))
+        self.wait(READ)
+        self.play(Write(steps[3]), FadeIn(y_int, scale=2))
+        self.wait(READ)
+        self.play(Write(answer), Create(box))
+        self.wait(READ)
+
+
+class Question212(Scene):
+    """Which graph fits a > 0, b < 0, c < 0? Solved by ruling options out."""
+
+    def construct(self):
+        heads = headings(TOPIC_2, "Question 2.1.2")
+        question = Tex(r"Which of the following graphs represents $f(x) = ax^2 + bx + c\ (a \neq 0)$\\"
+                       r"when $a > 0$, $b < 0$ and $c < 0$?", font_size=30)
+        fit_width(question).next_to(heads, DOWN, buff=0.3)
+
+        x_range, y_range = (-1.5, 3.5), (-2.5, 3)
+        options = {   # name: (f, vertex x)
+            "A": (lambda x: (x - 1.5) ** 2 - 1, 1.5),
+            "B": (lambda x: (x - 0.4) ** 2 - 1, 0.4),
+            "C": (lambda x: (x - 0.5) ** 2 + 1, 0.5),
+            "D": (lambda x: -((x - 0.5) ** 2) - 0.5, 0.5),
+        }
+        panels = {}
+        for name, (f, _) in options.items():
+            ax, labels = make_axes(x_range, y_range, 2.7, 2.3)
+            graph = plot_clipped(ax, f, x_range, y_range)
+            tag = Tex(f"({name})", font_size=30).next_to(ax, UP, buff=0.4)
+            panels[name] = VGroup(ax, labels, graph, tag)
+        row = VGroup(*panels.values()).arrange(RIGHT, buff=0.45)
+        fit_width(row).next_to(question, DOWN, buff=0.4)
+
+        self.play(Write(heads))
+        self.play(Write(question))
+        self.play(LaggedStart(*[FadeIn(p) for p in panels.values()], lag_ratio=0.3))
+        self.wait(TRY_IT)
+
+        def explain(text, previous=None):
+            line = Tex(text, font_size=30).to_edge(DOWN, buff=0.6)
+            fit_width(line)
+            if previous is None:
+                self.play(Write(line))
+            else:
+                self.play(ReplacementTransform(previous, line))
+            return line
+
+        def rule_out(*names):
+            self.play(*[panels[n].animate.fade(0.8) for n in names])
+
+        # a > 0: must open upward
+        line = explain(r"$a > 0$: the graph opens upward, so (D) is ruled out.")
+        self.play(Indicate(panels["D"][2], color=HIGHLIGHT))
+        rule_out("D")
+        self.wait(READ)
+
+        # c < 0: must meet the y-axis below O
+        line = explain(r"$c < 0$: the graph meets the $y$-axis below $O$, so (A) and (C) are ruled out.", line)
+        y_dots = VGroup(*[Dot(panels[n][0].c2p(0, options[n][0](0)), color=HIGHLIGHT) for n in "ABC"])
+        self.play(FadeIn(y_dots, scale=2))
+        self.wait(PAUSE)
+        rule_out("A", "C")
+        self.play(FadeOut(y_dots[0]), FadeOut(y_dots[2]))
+        self.wait(READ)
+
+        # Check (B): a > 0 and b < 0 give ab < 0, so the vertex is right of the y-axis
+        line = explain(r"Check (B): $a > 0,\ b < 0 \Rightarrow ab < 0 \Rightarrow$ vertex right of the $y$-axis", line)
+        ax_b, h = panels["B"][0], options["B"][1]
+        self.play(Create(DashedLine(ax_b.c2p(h, y_range[0]), ax_b.c2p(h, y_range[1]), color=MUTED)),
+                  FadeIn(Dot(ax_b.c2p(h, options["B"][0](h)), color=HIGHLIGHT), scale=2))
+        self.wait(READ)
+
+        answer = Tex(r"Answer: (B)", font_size=36, color=HIGHLIGHT)
+        self.play(ReplacementTransform(line, answer.to_edge(DOWN, buff=0.6)),
+                  Create(SurroundingRectangle(panels["B"], color=HIGHLIGHT, buff=0.15)))
+        self.wait(READ)
+
+
+class Question213(Scene):
+    """Matrix match: the sign of abc and of abc/D for four graphs."""
+
+    def construct(self):
+        heads = headings(TOPIC_2, "Question 2.1.3")
+        question = Tex(r"The graphs of $f(x) = ax^2 + bx + c\ (a \neq 0)$ are given in Column II, "
+                       r"where $D = b^2 - 4ac$.\\ Match the items in Column I with those in Column II.",
+                       font_size=26)
+        fit_width(question).next_to(heads, DOWN, buff=0.25)
+
+        # Column I
+        conditions = [   # (label, which product, its sign)
+            ("A", r"\dfrac{abc}{D}", 1), ("B", r"\dfrac{abc}{D}", -1),
+            ("C", "abc", 1), ("D", "abc", -1),
+        ]
+        col_1 = VGroup(*[
+            MathTex(rf"\text{{({name})}}\quad " + SIGN_TEXT[q][s], font_size=34) for name, q, s in conditions
+        ]).arrange(DOWN, aligned_edge=LEFT, buff=0.45)
+        col_1_head = Tex(r"\textbf{Column I}", font_size=30)
+
+        # Column II: every vertex is right of the y-axis
+        x_range, y_range = (-1, 4), (-4, 4)
+        graphs = {   # name: (f, signs of a, c, D)
+            "p": (lambda x: (x - 2) ** 2 - 1, 1, 1, 1),
+            "q": (lambda x: -((x - 1.5) ** 2) + 3, -1, 1, 1),
+            "r": (lambda x: (x - 1.5) ** 2 + 1, 1, 1, -1),
+            "s": (lambda x: -((x - 1.5) ** 2) - 1, -1, -1, -1),
+        }
+        cells = {}
+        for name, (f, *_rest) in graphs.items():
+            ax, labels = make_axes(x_range, y_range, 2.4, 1.45)
+            graph = plot_clipped(ax, f, x_range, y_range)
+            tag = Tex(f"({name})", font_size=28).next_to(ax, LEFT, buff=0.15)
+            cells[name] = VGroup(ax, labels, graph, tag)
+        col_2 = VGroup(
+            VGroup(cells["p"], cells["q"]).arrange(RIGHT, buff=0.5),
+            VGroup(cells["r"], cells["s"]).arrange(RIGHT, buff=0.5),
+        ).arrange(DOWN, buff=0.5)
+        col_2_head = Tex(r"\textbf{Column II}", font_size=30)
+
+        left = VGroup(col_1_head, col_1).arrange(DOWN, buff=0.4)
+        right = VGroup(col_2_head, col_2).arrange(DOWN, buff=0.3)
+        left.to_edge(LEFT, buff=0.6).next_to(question, DOWN, buff=0.35, coor_mask=[0, 1, 0])
+        right.to_edge(RIGHT, buff=0.4).next_to(question, DOWN, buff=0.3, coor_mask=[0, 1, 0])
+
+        self.play(Write(heads))
+        self.play(Write(question))
+        self.play(FadeIn(left), FadeIn(right))
+        self.wait(TRY_IT)
+
+        # Work from the right: find the signs for each graph, then abc and abc/D
+        self.play(FadeOut(left))
+        signs = {}
+        work_box = Rectangle(width=right.get_left()[0] + config.frame_width / 2 - 1.0, height=4.4)
+        work_box.set_opacity(0).to_edge(LEFT, buff=0.5).align_to(left, UP)
+        for name, (f, a, c, d) in graphs.items():
+            b = -a                       # vertex right of the y-axis: ab < 0
+            abc, abc_d = a * b * c, a * b * c * d
+            signs[name] = {"abc": abc, r"\dfrac{abc}{D}": abc_d}
+
+            ring = SurroundingRectangle(cells[name], color=HIGHLIGHT, buff=0.1)
+            work = VGroup(
+                Tex(rf"Graph ({name})", font_size=30, color=HIGHLIGHT),
+                step("Opens upward" if a > 0 else "Opens downward", rf"$\Rightarrow {SIGN_TEXT['a'][a]}$", 26),
+                step(r"Vertex right of the $y$-axis", rf"$\Rightarrow ab < 0 \Rightarrow {SIGN_TEXT['b'][b]}$", 26),
+                step(r"Meets the $y$-axis " + ("above" if c > 0 else "below") + r" $O$",
+                     rf"$\Rightarrow {SIGN_TEXT['c'][c]}$", 26),
+                step(r"Cuts the $x$-axis twice" if d > 0 else r"Does not meet the $x$-axis",
+                     rf"$\Rightarrow {SIGN_TEXT['D'][d]}$", 26),
+                MathTex(SIGN_TEXT["abc"][abc] + r",\qquad " + SIGN_TEXT[r"\dfrac{abc}{D}"][abc_d],
+                        font_size=32, color=HIGHLIGHT),
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
+            fit_width(work, work_box.width).move_to(work_box, aligned_edge=UL)
+
+            self.play(Create(ring), Write(work[0]))
+            for line in work[1:5]:
+                self.play(Write(line), run_time=1.2)
+                self.wait(PAUSE)
+            self.play(Write(work[5]))
+            self.wait(READ)
+            self.play(FadeOut(work), FadeOut(ring))
+
+        # Match each item of Column I with the graphs that satisfy it
+        self.play(FadeIn(left))
+        matches = VGroup()
+        for item, (name, q, s) in zip(col_1, conditions):
+            hits = [g for g in graphs if signs[g][q] == s]
+            rings = VGroup(*[SurroundingRectangle(cells[g], color=HIGHLIGHT, buff=0.1) for g in hits])
+            match = MathTex(r"\rightarrow\ " + ",\\ ".join(f"({g})" for g in hits), font_size=34, color=HIGHLIGHT)
+            match.next_to(item, RIGHT, buff=0.3)
+            matches.add(match)
+            self.play(Indicate(item, color=HIGHLIGHT), Create(rings))
+            self.play(Write(match))
+            self.wait(PAUSE)
+            self.play(FadeOut(rings))
+        self.play(Create(SurroundingRectangle(VGroup(col_1, matches), color=HIGHLIGHT, buff=0.2)))
         self.wait(READ)
