@@ -10,9 +10,9 @@ Each Scene class is one section of the video, in this order:
     VertexHeight    Topic 2 (iv)  -D/4a decides whether the vertex is above or below the x-axis
     DCases          Topic 2 (v)   D decides how many times the graph meets the x-axis;
                                   the sign of aD decides the side of the vertex
-    Question211     Question 2.1.1  signs of a, b, c, D from a graph
-    Question212     Question 2.1.2  pick the graph for a > 0, b < 0, c < 0 (by elimination)
-    Question213     Question 2.1.3  match abc and abc/D with graphs (matrix match)
+    Question211     Question (2.1.1) signs of a, b, c, D from a graph
+    Question212     Question (2.1.2) pick the graph for a > 0, b < 0, c < 0 (by elimination)
+    Question213     Question (2.1.3) match abc and abc/D with graphs (matrix match), then the outro
 
 Render one scene:
     manim -pql videos/quadratic-equations-02/quadratic_equations_02.py ParabolaParts
@@ -125,11 +125,12 @@ def show_panel(scene, panel):
     scene.play(Create(panel.graph), Write(panel.caption))
 
 
-def step(reason, result, size=28):
-    """One line of a solution: the reason, then what follows from it, indented below."""
-    group = VGroup(Tex(reason, font_size=size), Tex(result, font_size=size))
+def step(reason, *results, size=28):
+    """One line of a solution: the reason, then what follows from it, one line each, indented below."""
+    group = VGroup(Tex(reason, font_size=size), *[Tex(r, font_size=size) for r in results])
     group.arrange(DOWN, aligned_edge=LEFT, buff=0.12)
-    group[1].shift(RIGHT * 0.4)
+    for line in group[1:]:
+        line.shift(RIGHT * 0.4)
     return group
 
 
@@ -263,9 +264,9 @@ class EffectOfB(Scene):
         self.play(*[FadeOut(m) for m in self.mobjects if m not in (heads, note)])
         rules = VGroup(
             step(r"$a,\, b$ opposite signs $\Rightarrow ab < 0$",
-                 r"$\Rightarrow -\dfrac{b}{2a} > 0$: vertex on the right", 30),
+                 r"$\Rightarrow -\dfrac{b}{2a} > 0$: vertex on the right", size=30),
             step(r"$a,\, b$ same sign $\Rightarrow ab > 0$",
-                 r"$\Rightarrow -\dfrac{b}{2a} < 0$: vertex on the left", 30),
+                 r"$\Rightarrow -\dfrac{b}{2a} < 0$: vertex on the left", size=30),
             Tex(r"$b = 0 \Rightarrow$ vertex on the $y$-axis", font_size=30),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.45)
         fit_width(rules, 6.4).to_edge(LEFT, buff=0.5).shift(DOWN * 0.5)
@@ -463,7 +464,7 @@ class Question211(Scene):
     """Signs of a, b, c and D from a graph."""
 
     def construct(self):
-        heads = headings(TOPIC_2, "Question 2.1.1")
+        heads = headings(TOPIC_2, "Question")
         question = Tex(r"From the graph of $y = ax^2 + bx + c$, find the signs of $a$, $b$, $c$ and $D$.",
                        font_size=30)
         fit_width(question).next_to(heads, DOWN, buff=0.3)
@@ -484,9 +485,11 @@ class Question211(Scene):
         steps = VGroup(
             step(r"Opens downward", r"$\Rightarrow a < 0$"),
             step(r"Vertex right of the $y$-axis",
-                 r"$\Rightarrow -\dfrac{b}{2a} > 0 \Rightarrow ab < 0 \Rightarrow b > 0$"),
+                 r"$\Rightarrow -\dfrac{b}{2a} > 0$ or $ab < 0$",
+                 r"$\Rightarrow b > 0$"),
             step(r"Vertex above the $x$-axis (it cuts the $x$-axis twice)",
-                 r"$\Rightarrow -\dfrac{D}{4a} > 0 \Rightarrow aD < 0 \Rightarrow D > 0$"),
+                 r"$\Rightarrow -\dfrac{D}{4a} > 0$ or $aD < 0$",
+                 r"$\Rightarrow D > 0$"),
             step(r"Meets the $y$-axis above $O$", r"$\Rightarrow c > 0$"),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
         fit_width(steps, 6.6).next_to(ax, RIGHT, buff=0.4).next_to(question, DOWN, buff=0.35, coor_mask=[0, 1, 0])
@@ -516,7 +519,7 @@ class Question212(Scene):
     """Which graph fits a > 0, b < 0, c < 0? Solved by ruling options out."""
 
     def construct(self):
-        heads = headings(TOPIC_2, "Question 2.1.2")
+        heads = headings(TOPIC_2, "Question")
         question = Tex(r"Which of the following graphs represents $f(x) = ax^2 + bx + c\ (a \neq 0)$\\"
                        r"when $a > 0$, $b < 0$ and $c < 0$?", font_size=30)
         fit_width(question).next_to(heads, DOWN, buff=0.3)
@@ -586,7 +589,7 @@ class Question213(Scene):
     """Matrix match: the sign of abc and of abc/D for four graphs."""
 
     def construct(self):
-        heads = headings(TOPIC_2, "Question 2.1.3")
+        heads = headings(TOPIC_2, "Question")
         question = Tex(r"The graphs of $f(x) = ax^2 + bx + c\ (a \neq 0)$ are given in Column II, "
                        r"where $D = b^2 - 4ac$.\\ Match the items in Column I with those in Column II.",
                        font_size=26)
@@ -645,12 +648,12 @@ class Question213(Scene):
             ring = SurroundingRectangle(cells[name], color=HIGHLIGHT, buff=0.1)
             work = VGroup(
                 Tex(rf"Graph ({name})", font_size=30, color=HIGHLIGHT),
-                step("Opens upward" if a > 0 else "Opens downward", rf"$\Rightarrow {SIGN_TEXT['a'][a]}$", 26),
-                step(r"Vertex right of the $y$-axis", rf"$\Rightarrow ab < 0 \Rightarrow {SIGN_TEXT['b'][b]}$", 26),
+                step("Opens upward" if a > 0 else "Opens downward", rf"$\Rightarrow {SIGN_TEXT['a'][a]}$", size=26),
+                step(r"Vertex right of the $y$-axis", rf"$\Rightarrow ab < 0 \Rightarrow {SIGN_TEXT['b'][b]}$", size=26),
                 step(r"Meets the $y$-axis " + ("above" if c > 0 else "below") + r" $O$",
-                     rf"$\Rightarrow {SIGN_TEXT['c'][c]}$", 26),
+                     rf"$\Rightarrow {SIGN_TEXT['c'][c]}$", size=26),
                 step(r"Cuts the $x$-axis twice" if d > 0 else r"Does not meet the $x$-axis",
-                     rf"$\Rightarrow {SIGN_TEXT['D'][d]}$", 26),
+                     rf"$\Rightarrow {SIGN_TEXT['D'][d]}$", size=26),
                 MathTex(SIGN_TEXT["abc"][abc] + r",\qquad " + SIGN_TEXT[r"\dfrac{abc}{D}"][abc_d],
                         font_size=32, color=HIGHLIGHT),
             ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
@@ -679,3 +682,9 @@ class Question213(Scene):
             self.play(FadeOut(rings))
         self.play(Create(SurroundingRectangle(VGroup(col_1, matches), color=HIGHLIGHT, buff=0.2)))
         self.wait(READ)
+
+        # Outro, as in the first video
+        self.play(*[FadeOut(m) for m in self.mobjects])
+        thankyou = Text("Thank You!", font_size=60, gradient=(BLUE, GREEN))
+        self.play(Write(thankyou), run_time=2)
+        self.wait(3)
