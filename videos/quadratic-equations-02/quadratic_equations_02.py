@@ -66,6 +66,16 @@ def headings(main, sub=None):
     return fit_width(group)
 
 
+def bring_in_headings(scene, heads, carried=1):
+    """Write the heading, leaving out the lines already on screen from the previous clip.
+    carried = how many heading lines are carried over (0: write all, 1: main heading, 2: both)."""
+    scene.add(*heads[:carried])
+    if len(heads) > carried:
+        scene.play(Write(VGroup(*heads[carried:])))
+    scene.remove(*heads)
+    scene.add(heads)    # one group again, so later code can leave the heading out by name
+
+
 def bullets(*lines, size=BODY_SIZE, buff=0.3):
     return VGroup(*[Tex(line, font_size=size) for line in lines]).arrange(
         DOWN, aligned_edge=LEFT, buff=buff
@@ -284,7 +294,7 @@ class EffectOfB(Scene):
         heads = headings(TOPIC_2, r"(ii) $b$, together with $a$, decides where the vertex lies")
         rule = Tex(r"The vertex is at $x = -\dfrac{b}{2a}$", font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=1)
         cue("vertex_rule")
         self.play(Write(rule), FadeIn(note))
 
@@ -344,7 +354,7 @@ class EffectOfC(Scene):
         rule = Tex(r"Put $x = 0$: $y = c$, so the graph meets the $y$-axis at $(0,\, c)$",
                    font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=1)
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 5), (-5, 6)
@@ -374,7 +384,7 @@ class VertexHeight(Scene):
         rule = Tex(r"The $y$-coordinate of the vertex is $-\dfrac{D}{4a}$", font_size=BODY_SIZE)
         rule.next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=1)
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 4), (-5, 6)
@@ -401,7 +411,7 @@ class VertexHeight(Scene):
 class DCases(Scene):
     def construct(self):
         heads = headings(TOPIC_2, r"(v) $D$ decides how many times the graph meets the $x$-axis")
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=1)
 
         x_range, y_range = (-2.5, 2.5), (-2.5, 2.5)
         shifts = [-1, 0, 1]   # a > 0: x^2 - 1 (D > 0), x^2 (D = 0), x^2 + 1 (D < 0)
@@ -518,7 +528,7 @@ class Question211(Scene):
         graph = plot_clipped(ax, f, x_range, y_range)
         VGroup(ax, labels, graph).next_to(question, DOWN, buff=0.5).to_edge(LEFT, buff=0.5)
 
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=1)
         self.play(Write(question))
         self.play(Create(ax), FadeIn(labels))
         self.play(Create(graph), run_time=1.5)
@@ -582,7 +592,7 @@ class Question212(Scene):
         row = VGroup(*panels.values()).arrange(RIGHT, buff=0.45)
         fit_width(row).next_to(question, DOWN, buff=0.4)
 
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=2)
         self.play(Write(question))
         self.play(LaggedStart(*[FadeIn(p) for p in panels.values()], lag_ratio=0.3))
         self.wait(TRY_IT)
@@ -672,7 +682,7 @@ class Question213(Scene):
         left.to_edge(LEFT, buff=0.6).next_to(question, DOWN, buff=0.35, coor_mask=[0, 1, 0])
         right.to_edge(RIGHT, buff=0.4).next_to(question, DOWN, buff=0.3, coor_mask=[0, 1, 0])
 
-        self.play(Write(heads))
+        bring_in_headings(self, heads, carried=2)
         self.play(Write(question))
         self.play(FadeIn(left), FadeIn(right))
         self.wait(TRY_IT)
