@@ -138,7 +138,7 @@ def step(reason, *results, size=28):
 # ----------------------------------------------------------------------------
 # Opening title
 # ----------------------------------------------------------------------------
-INTRO_LENGTH = 19.06    # seconds: the length of the spoken introduction
+INTRO_LENGTH = 21.56    # seconds: the length of the spoken introduction
 
 
 class Intro(Scene):
