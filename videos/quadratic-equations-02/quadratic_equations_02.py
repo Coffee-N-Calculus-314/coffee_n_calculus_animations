@@ -163,10 +163,10 @@ class ParabolaParts(Scene):
     CUES = {
         "graph": 3.0,
         "roots": 5.5,
-        "y_intercept": 31.7,
-        "axis": 37.5,
-        "discriminant": 45.9,
-        "vertex": 51.6,
+        "y_intercept": 12.5,
+        "axis": 19.9,
+        "discriminant": 37.1,
+        "vertex": 44.6,
         "end": 58.1,
     }
 
