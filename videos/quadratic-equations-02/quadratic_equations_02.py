@@ -121,6 +121,13 @@ class Panel(VGroup):
         return DashedLine(self.ax.c2p(h, y_range[0]), self.ax.c2p(h, y_range[1]), color=MUTED)
 
 
+def wait_until(scene, t):
+    """Hold the frame until t seconds into the clip (the start of the next sentence)."""
+    dt = t - scene.renderer.time
+    if dt > 0.01:
+        scene.wait(dt)
+
+
 def show_panel(scene, panel):
     scene.play(Create(panel.ax), FadeIn(panel.axis_labels))
     scene.play(Create(panel.graph), Write(panel.caption))
@@ -152,9 +159,24 @@ class Intro(Scene):
 # Topic 1: How to plot a parabola?
 # ----------------------------------------------------------------------------
 class ParabolaParts(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {
+        "definition": 3.5,
+        "graph": 12.9,
+        "roots": 20.2,
+        "alpha_beta": 26.7,
+        "y_intercept": 31.7,
+        "axis": 37.5,
+        "discriminant": 45.9,
+        "vertex": 51.6,
+        "end": 58.1,
+    }
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings("How to plot a parabola?")
         self.play(Write(heads))
+        cue("definition")
 
         definition = Tex(
             r"The graph of $y = ax^2 + bx + c$, where $a, b, c \in \mathbb{R}$ and $a \neq 0$,\\"
@@ -162,8 +184,6 @@ class ParabolaParts(Scene):
             font_size=BODY_SIZE,
         )
         self.play(Write(definition))
-        self.wait(READ)
-        self.play(FadeOut(definition))
 
         # y = x^2 + 5x + 6, drawn to scale
         f = lambda x: x**2 + 5 * x + 6
@@ -192,43 +212,45 @@ class ParabolaParts(Scene):
         fit_width(panel, config.frame_width / 2 - 1.0)
         panel.next_to(ax, RIGHT, buff=0.5).align_to(ax, UP)
 
+        cue("graph")
+        self.play(FadeOut(definition))
         self.play(Create(ax), FadeIn(axis_labels))
         self.play(Write(eq))
         self.play(Create(graph), run_time=2)
-        self.wait(PAUSE)
 
         # Roots: where the graph cuts the x-axis (y = 0)
         alpha, beta = Dot(ax.c2p(-3, 0), color=HIGHLIGHT), Dot(ax.c2p(-2, 0), color=HIGHLIGHT)
         alpha_label = MathTex(r"\alpha", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(alpha, DL, buff=0.1)
         beta_label = MathTex(r"\beta", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(beta, DR, buff=0.1)
+        cue("roots")
         self.play(Write(roots_1))
-        self.wait(PAUSE)
+        cue("alpha_beta")
         self.play(Write(roots_2), FadeIn(alpha, scale=2), FadeIn(beta, scale=2),
                   Write(alpha_label), Write(beta_label))
-        self.wait(READ)
 
         # y-intercept: x = 0 gives y = c
         c_dot = Dot(ax.c2p(0, 6), color=HIGHLIGHT)
         c_label = MathTex(r"(0,\, 6)", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(c_dot, LEFT, buff=0.15)
+        cue("y_intercept")
         self.play(Write(y_int), FadeIn(c_dot, scale=2), Write(c_label))
-        self.wait(READ)
 
         # Axis of symmetry
         axis_line = DashedLine(ax.c2p(-2.5, -0.6), ax.c2p(-2.5, 7), color=MUTED)
         axis_label = MathTex(r"x = -\tfrac{5}{2}", font_size=LABEL_SIZE, color=MUTED).next_to(
             ax.c2p(-2.5, 6.6), RIGHT, buff=0.15
         )
+        cue("axis")
         self.play(Write(axis), Create(axis_line), Write(axis_label))
-        self.wait(READ)
 
         # Vertex: the turning point, on the axis of symmetry
         v_dot = Dot(ax.c2p(-2.5, -0.25), color=HIGHLIGHT)
         v_label = MathTex("V", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(v_dot, DOWN, buff=0.15)
+        cue("discriminant")
         self.play(Write(disc))
-        self.wait(PAUSE)
+        cue("vertex")
         self.play(Write(vertex), FadeIn(v_dot, scale=2), Write(v_label))
         self.play(Indicate(v_dot, color=HIGHLIGHT, scale_factor=2))
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
