@@ -161,10 +161,8 @@ class Intro(Scene):
 class ParabolaParts(Scene):
     # When each step starts, in seconds from the start of this clip's voiceover
     CUES = {
-        "definition": 3.5,
-        "graph": 12.9,
-        "roots": 20.2,
-        "alpha_beta": 26.7,
+        "graph": 3.0,
+        "roots": 5.5,
         "y_intercept": 31.7,
         "axis": 37.5,
         "discriminant": 45.9,
@@ -176,14 +174,6 @@ class ParabolaParts(Scene):
         cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings("How to plot a parabola?")
         self.play(Write(heads))
-        cue("definition")
-
-        definition = Tex(
-            r"The graph of $y = ax^2 + bx + c$, where $a, b, c \in \mathbb{R}$ and $a \neq 0$,\\"
-            r"is a curve called a \textbf{parabola}.",
-            font_size=BODY_SIZE,
-        )
-        self.play(Write(definition))
 
         # y = x^2 + 5x + 6, drawn to scale
         f = lambda x: x**2 + 5 * x + 6
@@ -213,19 +203,15 @@ class ParabolaParts(Scene):
         panel.next_to(ax, RIGHT, buff=0.5).align_to(ax, UP)
 
         cue("graph")
-        self.play(FadeOut(definition))
-        self.play(Create(ax), FadeIn(axis_labels))
-        self.play(Write(eq))
-        self.play(Create(graph), run_time=2)
+        self.play(Create(ax), FadeIn(axis_labels), Write(eq), run_time=1)
+        self.play(Create(graph), run_time=1.4)
 
         # Roots: where the graph cuts the x-axis (y = 0)
         alpha, beta = Dot(ax.c2p(-3, 0), color=HIGHLIGHT), Dot(ax.c2p(-2, 0), color=HIGHLIGHT)
         alpha_label = MathTex(r"\alpha", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(alpha, DL, buff=0.1)
         beta_label = MathTex(r"\beta", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(beta, DR, buff=0.1)
         cue("roots")
-        self.play(Write(roots_1))
-        cue("alpha_beta")
-        self.play(Write(roots_2), FadeIn(alpha, scale=2), FadeIn(beta, scale=2),
+        self.play(Write(roots_1), Write(roots_2), FadeIn(alpha, scale=2), FadeIn(beta, scale=2),
                   Write(alpha_label), Write(beta_label))
 
         # y-intercept: x = 0 gives y = c
