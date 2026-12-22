@@ -243,7 +243,11 @@ class ParabolaParts(Scene):
 # Topic 2 (i): a decides which way the parabola opens
 # ----------------------------------------------------------------------------
 class EffectOfA(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {"upward": 7.5, "downward": 21.8, "end": 44.74}
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, r"(i) $a$ decides which way the parabola opens")
         self.play(Write(heads))
 
@@ -251,10 +255,11 @@ class EffectOfA(Scene):
         down = Panel(lambda x: -(x**2) + 1, r"$a < 0$: opens downward")
         VGroup(up, down).arrange(RIGHT, buff=1.0).next_to(heads, DOWN, buff=0.7)
 
+        cue("upward")
         show_panel(self, up)
-        self.wait(PAUSE)
+        cue("downward")
         show_panel(self, down)
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
