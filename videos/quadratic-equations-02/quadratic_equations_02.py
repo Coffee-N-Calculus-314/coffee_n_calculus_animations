@@ -267,11 +267,25 @@ class EffectOfA(Scene):
 # (only left/right of the y-axis matters here, so the x-axis is left out)
 # ----------------------------------------------------------------------------
 class EffectOfB(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {
+        "vertex_rule": 2.9,
+        "right": 11.4,
+        "left": 17.4,
+        "sign_rules": 26.9,
+        "slider": 43.3,
+        "b_zero": 55.4,
+        "b_negative": 60.8,
+        "end": 64.76,
+    }
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, r"(ii) $b$, together with $a$, decides where the vertex lies")
         rule = Tex(r"The vertex is at $x = -\dfrac{b}{2a}$", font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
         self.play(Write(heads))
+        cue("vertex_rule")
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-5, 5), (-1, 7)
@@ -281,14 +295,12 @@ class EffectOfB(Scene):
                      x_range, y_range, width=5.2, height=3.0, hide="x")
         VGroup(right, left).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.35)
 
-        for panel, h in [(right, 2), (left, -2)]:
+        for name, panel, h in [("right", right, 2), ("left", left, -2)]:
+            cue(name)
             show_panel(self, panel)
             self.play(Create(panel.axis_line(h, y_range)), FadeIn(panel.vertex_dot(h, 1), scale=2))
-            self.wait(PAUSE)
-        self.wait(READ)
 
         # Same picture, as a rule about the sign of ab
-        self.play(*[FadeOut(m) for m in self.mobjects if m not in (heads, note)])
         rules = VGroup(
             step(r"$a,\, b$ opposite signs $\Rightarrow ab < 0$",
                  r"$\Rightarrow -\dfrac{b}{2a} > 0$: vertex on the right", size=30),
@@ -310,14 +322,17 @@ class EffectOfB(Scene):
         readout.arrange(RIGHT, buff=0.15).next_to(ax, UP, buff=0.35)
         readout[1].add_updater(lambda m: m.set_value(b.get_value()))
 
+        cue("sign_rules")
+        self.play(*[FadeOut(m) for m in self.mobjects if m not in (heads, note)])
         self.play(Write(rules[0]), Write(rules[1]), run_time=2)
+        cue("slider")
         self.play(Create(ax), FadeIn(axis_labels), Create(graph), FadeIn(vertex), Write(readout))
-        self.wait(PAUSE)
         self.play(b.animate.set_value(0), run_time=3)
+        cue("b_zero")
         self.play(Write(rules[2]))
-        self.wait(PAUSE)
+        cue("b_negative")
         self.play(b.animate.set_value(-4), run_time=3)
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
