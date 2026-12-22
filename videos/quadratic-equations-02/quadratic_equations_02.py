@@ -244,7 +244,7 @@ class ParabolaParts(Scene):
 # ----------------------------------------------------------------------------
 class EffectOfA(Scene):
     # When each step starts, in seconds from the start of this clip's voiceover
-    CUES = {"upward": 7.5, "downward": 21.8, "end": 44.74}
+    CUES = {"upward": 35.3, "downward": 39.5, "end": 44.74}
 
     def construct(self):
         cue = lambda name: wait_until(self, self.CUES[name])
