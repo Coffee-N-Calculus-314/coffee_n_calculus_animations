@@ -3,6 +3,7 @@ Quadratic Equations - Video 02: the graph of a quadratic.
 
 Each Scene class is one section of the video, in this order:
 
+    Intro           Opening title "Quadratic Equation", held while the introduction is spoken
     ParabolaParts   Topic 1       How to plot a parabola? (roots, y-intercept, axis, vertex)
     EffectOfA       Topic 2 (i)   a decides which way the parabola opens
     EffectOfB       Topic 2 (ii)  b, with a, decides whether the vertex is left or right
@@ -132,6 +133,19 @@ def step(reason, *results, size=28):
     for line in group[1:]:
         line.shift(RIGHT * 0.4)
     return group
+
+
+# ----------------------------------------------------------------------------
+# Opening title
+# ----------------------------------------------------------------------------
+INTRO_LENGTH = 41.74    # seconds: the length of the spoken introduction
+
+
+class Intro(Scene):
+    def construct(self):
+        name = Tex("Quadratic Equation", font_size=72)
+        self.play(Write(name), run_time=2)
+        self.wait(INTRO_LENGTH - 2)
 
 
 # ----------------------------------------------------------------------------
