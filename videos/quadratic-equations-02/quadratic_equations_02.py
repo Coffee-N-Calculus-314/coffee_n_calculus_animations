@@ -285,8 +285,7 @@ class EffectOfB(Scene):
         "sign_rules": 26.9,
         "slider": 43.3,
         "b_zero": 55.4,
-        "b_negative": 60.8,
-        "end": 64.76,
+        "end": 61.36,
     }
 
     def construct(self):
@@ -346,8 +345,7 @@ class EffectOfB(Scene):
         self.play(Create(ax), FadeIn(axis_labels), Create(graph), FadeIn(vertex), Write(readout))
         sweep(-4, 0, until="b_zero")          # right of the axis, then left, then back to b = 0
         self.play(Write(rules[2]))
-        cue("b_negative")
-        sweep(-4, until="end")
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
