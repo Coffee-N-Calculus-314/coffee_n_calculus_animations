@@ -356,7 +356,7 @@ class EffectOfB(Scene):
 # ----------------------------------------------------------------------------
 class EffectOfC(Scene):
     # When each step starts, in seconds from the start of this clip's voiceover
-    CUES = {"y_axis_rule": 4.9, "above": 11.0, "below": 13.9, "origin": 16.9, "end": 19.38}
+    CUES = {"y_axis_rule": 4.9, "above": 11.0, "below": 13.8, "origin": 15.6, "end": 17.62}
 
     def construct(self):
         cue = lambda name: wait_until(self, self.CUES[name])
@@ -366,7 +366,7 @@ class EffectOfC(Scene):
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
         bring_in_headings(self, heads, carried=1)
         cue("y_axis_rule")
-        self.play(Write(rule), FadeIn(note))
+        self.play(Write(rule), FadeIn(note), run_time=1.2)
 
         x_range, y_range = (-2, 5), (-5, 6)
         above = Panel(lambda x: x**2 - 4 * x + 3, r"$c > 0$: above the origin", x_range, y_range, height=3.2)
@@ -375,15 +375,15 @@ class EffectOfC(Scene):
 
         for name, panel, c in [("above", above, 3), ("below", below, -3)]:
             cue(name)
-            show_panel(self, panel, run_time=2.0)
+            show_panel(self, panel, run_time=1.2)
             dot = Dot(panel.ax.c2p(0, c), color=HIGHLIGHT)
             label = MathTex(r"(0,\, c)", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(dot, LEFT, buff=0.15)
-            self.play(FadeIn(dot, scale=2), Write(label), run_time=0.7)
+            self.play(FadeIn(dot, scale=2), Write(label), run_time=0.5)
 
         last = Tex(r"$c = 0$: the graph passes through the origin", font_size=BODY_SIZE)
         last.to_edge(DOWN, buff=0.35)
         cue("origin")
-        self.play(Write(last), run_time=1.5)
+        self.play(Write(last), run_time=1.0)
         cue("end")
 
 
