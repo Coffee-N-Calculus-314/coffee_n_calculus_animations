@@ -598,8 +598,11 @@ class Question211(Scene):
 
 class Question212(Scene):
     """Which graph fits a > 0, b < 0, c < 0? Solved by ruling options out."""
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {"question": 4.3, "a": 16.9, "c": 20.5, "check_b": 28.2, "answer": 38.2, "end": 42.6}
 
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, "Question")
         question = Tex(r"Which of the following graphs represents $f(x) = ax^2 + bx + c\ (a \neq 0)$\\"
                        r"when $a > 0$, $b < 0$ and $c < 0$?", font_size=30)
@@ -622,48 +625,50 @@ class Question212(Scene):
         fit_width(row).next_to(question, DOWN, buff=0.4)
 
         bring_in_headings(self, heads, carried=2)
+        cue("question")
         self.play(Write(question))
         self.play(LaggedStart(*[FadeIn(p) for p in panels.values()], lag_ratio=0.3))
-        self.wait(TRY_IT)
 
-        def explain(text, previous=None):
+        def explain(text, previous=None, run_time=None):
             line = Tex(text, font_size=30).to_edge(DOWN, buff=0.6)
             fit_width(line)
+            kw = {} if run_time is None else {"run_time": run_time}
             if previous is None:
-                self.play(Write(line))
+                self.play(Write(line), **kw)
             else:
-                self.play(ReplacementTransform(previous, line))
+                self.play(ReplacementTransform(previous, line), **kw)
             return line
 
-        def rule_out(*names):
-            self.play(*[panels[n].animate.fade(0.8) for n in names])
+        def rule_out(*names, run_time=1):
+            self.play(*[panels[n].animate.fade(0.8) for n in names], run_time=run_time)
 
         # a > 0: must open upward
-        line = explain(r"$a > 0$: the graph opens upward, so (D) is ruled out.")
-        self.play(Indicate(panels["D"][2], color=HIGHLIGHT))
-        rule_out("D")
-        self.wait(READ)
+        cue("a")
+        line = explain(r"$a > 0$: the graph opens upward, so (D) is ruled out.", run_time=1.4)
+        self.play(Indicate(panels["D"][2], color=HIGHLIGHT), run_time=0.8)
+        rule_out("D", run_time=0.8)
 
         # c < 0: must meet the y-axis below O
+        cue("c")
         line = explain(r"$c < 0$: the graph meets the $y$-axis below $O$, so (A) and (C) are ruled out.", line)
         y_dots = VGroup(*[Dot(panels[n][0].c2p(0, options[n][0](0)), color=HIGHLIGHT) for n in "ABC"])
         self.play(FadeIn(y_dots, scale=2))
         self.wait(PAUSE)
         rule_out("A", "C")
         self.play(FadeOut(y_dots[0]), FadeOut(y_dots[2]))
-        self.wait(READ)
 
         # Check (B): a > 0 and b < 0 give ab < 0, so the vertex is right of the y-axis
+        cue("check_b")
         line = explain(r"Check (B): $a > 0,\ b < 0 \Rightarrow ab < 0 \Rightarrow$ vertex right of the $y$-axis", line)
         ax_b, h = panels["B"][0], options["B"][1]
         self.play(Create(DashedLine(ax_b.c2p(h, y_range[0]), ax_b.c2p(h, y_range[1]), color=MUTED)),
                   FadeIn(Dot(ax_b.c2p(h, options["B"][0](h)), color=HIGHLIGHT), scale=2))
-        self.wait(READ)
 
         answer = Tex(r"Answer: (B)", font_size=36, color=HIGHLIGHT)
+        cue("answer")
         self.play(ReplacementTransform(line, answer.to_edge(DOWN, buff=0.6)),
                   Create(SurroundingRectangle(panels["B"], color=HIGHLIGHT, buff=0.15)))
-        self.wait(READ)
+        cue("end")
 
 
 class Question213(Scene):
