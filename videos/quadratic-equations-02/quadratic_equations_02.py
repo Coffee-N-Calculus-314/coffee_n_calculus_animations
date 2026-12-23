@@ -349,12 +349,17 @@ class EffectOfB(Scene):
 # Topic 2 (iii): c decides where the graph meets the y-axis
 # ----------------------------------------------------------------------------
 class EffectOfC(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {"y_axis_rule": 4.9, "above": 11.0, "below": 16.9, "origin": 21.8, "end": 24.32}
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, r"(iii) $c$ decides where the graph meets the $y$-axis")
         rule = Tex(r"Put $x = 0$: $y = c$, so the graph meets the $y$-axis at $(0,\, c)$",
                    font_size=BODY_SIZE).next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
         bring_in_headings(self, heads, carried=1)
+        cue("y_axis_rule")
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 5), (-5, 6)
@@ -362,17 +367,18 @@ class EffectOfC(Scene):
         below = Panel(lambda x: x**2 - 2 * x - 3, r"$c < 0$: below the origin", x_range, y_range, height=3.2)
         VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.3)
 
-        for panel, c in [(above, 3), (below, -3)]:
+        for name, panel, c in [("above", above, 3), ("below", below, -3)]:
+            cue(name)
             show_panel(self, panel)
             dot = Dot(panel.ax.c2p(0, c), color=HIGHLIGHT)
             label = MathTex(r"(0,\, c)", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(dot, LEFT, buff=0.15)
             self.play(FadeIn(dot, scale=2), Write(label))
-            self.wait(PAUSE)
 
         last = Tex(r"$c = 0$: the graph passes through the origin", font_size=BODY_SIZE)
         last.to_edge(DOWN, buff=0.35)
+        cue("origin")
         self.play(Write(last))
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
