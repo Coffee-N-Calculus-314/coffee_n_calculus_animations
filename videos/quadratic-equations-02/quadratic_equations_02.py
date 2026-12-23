@@ -335,14 +335,19 @@ class EffectOfB(Scene):
         cue("sign_rules")
         self.play(*[FadeOut(m) for m in self.mobjects if m not in (heads, note)])
         self.play(Write(rules[0]), Write(rules[1]), run_time=2)
+        def sweep(*values, until):
+            """Slide b through the given values, slowly, so the last one is reached at the cue `until`."""
+            legs = [abs(v - w) for v, w in zip([b.get_value(), *values], values)]
+            total = self.CUES[until] - self.renderer.time
+            for v, leg in zip(values, legs):
+                self.play(b.animate.set_value(v), run_time=total * leg / sum(legs))
+
         cue("slider")
         self.play(Create(ax), FadeIn(axis_labels), Create(graph), FadeIn(vertex), Write(readout))
-        self.play(b.animate.set_value(0), run_time=3)
-        cue("b_zero")
+        sweep(-4, 0, until="b_zero")          # right of the axis, then left, then back to b = 0
         self.play(Write(rules[2]))
         cue("b_negative")
-        self.play(b.animate.set_value(-4), run_time=3)
-        cue("end")
+        sweep(-4, until="end")
 
 
 # ----------------------------------------------------------------------------
