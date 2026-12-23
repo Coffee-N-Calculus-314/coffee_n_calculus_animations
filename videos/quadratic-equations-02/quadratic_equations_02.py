@@ -138,9 +138,12 @@ def wait_until(scene, t):
         scene.wait(dt)
 
 
-def show_panel(scene, panel):
-    scene.play(Create(panel.ax), FadeIn(panel.axis_labels))
-    scene.play(Create(panel.graph), Write(panel.caption))
+def show_panel(scene, panel, run_time=None):
+    """Draw the axes, then the curve with its caption. run_time: total seconds for both (default: Manim's own)."""
+    kw = {} if run_time is None else {"run_time": run_time * 0.4}
+    scene.play(Create(panel.ax), FadeIn(panel.axis_labels), **kw)
+    kw = {} if run_time is None else {"run_time": run_time * 0.6}
+    scene.play(Create(panel.graph), Write(panel.caption), **kw)
 
 
 def step(reason, *results, size=28):
@@ -353,7 +356,7 @@ class EffectOfB(Scene):
 # ----------------------------------------------------------------------------
 class EffectOfC(Scene):
     # When each step starts, in seconds from the start of this clip's voiceover
-    CUES = {"y_axis_rule": 4.9, "above": 11.0, "below": 16.9, "origin": 21.8, "end": 24.32}
+    CUES = {"y_axis_rule": 4.9, "above": 11.0, "below": 13.9, "origin": 16.9, "end": 19.38}
 
     def construct(self):
         cue = lambda name: wait_until(self, self.CUES[name])
@@ -372,15 +375,15 @@ class EffectOfC(Scene):
 
         for name, panel, c in [("above", above, 3), ("below", below, -3)]:
             cue(name)
-            show_panel(self, panel)
+            show_panel(self, panel, run_time=2.0)
             dot = Dot(panel.ax.c2p(0, c), color=HIGHLIGHT)
             label = MathTex(r"(0,\, c)", font_size=LABEL_SIZE, color=HIGHLIGHT).next_to(dot, LEFT, buff=0.15)
-            self.play(FadeIn(dot, scale=2), Write(label))
+            self.play(FadeIn(dot, scale=2), Write(label), run_time=0.7)
 
         last = Tex(r"$c = 0$: the graph passes through the origin", font_size=BODY_SIZE)
         last.to_edge(DOWN, buff=0.35)
         cue("origin")
-        self.play(Write(last))
+        self.play(Write(last), run_time=1.5)
         cue("end")
 
 
