@@ -673,8 +673,16 @@ class Question212(Scene):
 
 class Question213(Scene):
     """Matrix match: the sign of abc and of abc/D for four graphs."""
+    # When each step starts, in seconds from the start of this clip's voiceover.
+    # Inside each graph's working, its lines are spread evenly until the next cue.
+    CUES = {
+        "p": 48.9, "q": 63.5, "r": 80.1, "s": 94.4,
+        "A": 117.6, "B": 122.2, "C": 125.9, "D": 130.6,
+        "end": 135.32,
+    }
 
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, "Question")
         question = Tex(r"The graphs of $f(x) = ax^2 + bx + c\ (a \neq 0)$ are given in Column II, "
                        r"where $D = b^2 - 4ac$.\\ Match the items in Column I with those in Column II.",
@@ -719,13 +727,12 @@ class Question213(Scene):
         bring_in_headings(self, heads, carried=2)
         self.play(Write(question))
         self.play(FadeIn(left), FadeIn(right))
-        self.wait(TRY_IT)
 
         # Work from the right: find the signs for each graph, then abc and abc/D
-        self.play(FadeOut(left))
         signs = {}
         work_box = Rectangle(width=right.get_left()[0] + config.frame_width / 2 - 1.0, height=4.4)
         work_box.set_opacity(0).to_edge(LEFT, buff=0.5).align_to(left, UP)
+        next_cue = {"p": "q", "q": "r", "r": "s", "s": "A"}
         for name, (f, a, c, d) in graphs.items():
             b = -a                       # vertex right of the y-axis: ab < 0
             abc, abc_d = a * b * c, a * b * c * d
@@ -745,31 +752,37 @@ class Question213(Scene):
             ).arrange(DOWN, aligned_edge=LEFT, buff=0.22)
             fit_width(work, work_box.width).move_to(work_box, aligned_edge=UL)
 
-            self.play(Create(ring), Write(work[0]))
+            cue(name)
+            first = [FadeOut(left)] if name == "p" else []
+            self.play(Create(ring), Write(work[0]), *first, run_time=0.8)
+            stop = self.CUES[next_cue[name]] - 0.6          # leave time to clear before the next cue
+            per_line = (stop - self.renderer.time - 1.0 - 0.3) / 4
             for line in work[1:5]:
-                self.play(Write(line), run_time=1.2)
-                self.wait(PAUSE)
-            self.play(Write(work[5]))
-            self.wait(READ)
-            self.play(FadeOut(work), FadeOut(ring))
+                self.play(Write(line), run_time=min(1.2, per_line))
+                self.wait(max(per_line - 1.2, 0))
+            self.play(Write(work[5]), run_time=1.0)
+            wait_until(self, stop)
+            self.play(FadeOut(work), FadeOut(ring), run_time=0.6)
 
         # Match each item of Column I with the graphs that satisfy it
-        self.play(FadeIn(left))
         matches = VGroup()
         for item, (name, q, s) in zip(col_1, conditions):
+            cue(name)
+            if name == "A":
+                self.play(FadeIn(left), run_time=0.5)
             hits = [g for g in graphs if signs[g][q] == s]
             rings = VGroup(*[SurroundingRectangle(cells[g], color=HIGHLIGHT, buff=0.1) for g in hits])
             match = MathTex(r"\rightarrow\ " + ",\\ ".join(f"({g})" for g in hits), font_size=34, color=HIGHLIGHT)
             match.next_to(item, RIGHT, buff=0.3)
             matches.add(match)
-            self.play(Indicate(item, color=HIGHLIGHT), Create(rings))
-            self.play(Write(match))
-            self.wait(PAUSE)
-            self.play(FadeOut(rings))
-        self.play(Create(SurroundingRectangle(VGroup(col_1, matches), color=HIGHLIGHT, buff=0.2)))
-        self.wait(READ)
+            self.play(Indicate(item, color=HIGHLIGHT), Create(rings), run_time=0.8)
+            self.play(Write(match), run_time=0.8)
+            self.wait(0.8)
+            self.play(FadeOut(rings), run_time=0.6)
+        self.play(Create(SurroundingRectangle(VGroup(col_1, matches), color=HIGHLIGHT, buff=0.2)), run_time=0.8)
+        cue("end")
 
-        # Outro, as in the first video
+        # Outro, as in the first video (the voiceover's "Thank you" starts with the writing)
         self.play(*[FadeOut(m) for m in self.mobjects])
         thankyou = Text("Thank You!", font_size=60, gradient=(BLUE, GREEN))
         self.play(Write(thankyou), run_time=2)
