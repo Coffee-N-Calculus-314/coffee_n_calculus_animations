@@ -391,12 +391,17 @@ class EffectOfC(Scene):
 # Topic 2 (iv): -D/4a decides whether the vertex is above or below the x-axis
 # ----------------------------------------------------------------------------
 class VertexHeight(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {"height_rule": 4.9, "above": 13.25, "below": 20.95, "end": 29.68}
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, r"(iv) $D$ decides whether the vertex is above or below the $x$-axis")
         rule = Tex(r"The $y$-coordinate of the vertex is $-\dfrac{D}{4a}$", font_size=BODY_SIZE)
         rule.next_to(heads, DOWN, buff=0.25)
         note = Tex(r"(drawn for $a > 0$)", font_size=24, color=MUTED).to_corner(DR, buff=0.3)
         bring_in_headings(self, heads, carried=1)
+        cue("height_rule")
         self.play(Write(rule), FadeIn(note))
 
         x_range, y_range = (-2, 4), (-5, 6)
@@ -406,13 +411,13 @@ class VertexHeight(Scene):
                       x_range, y_range, height=3.3)
         VGroup(above, below).arrange(RIGHT, buff=1.0).next_to(rule, DOWN, buff=0.3)
 
-        for panel, k in [(above, 2), (below, -4)]:
+        for name, panel, k in [("above", above, 2), ("below", below, -4)]:
+            cue(name)
             show_panel(self, panel)
             dot = panel.vertex_dot(1, k)
             height = DashedLine(panel.ax.c2p(1, 0), panel.ax.c2p(1, k), color=MUTED)
             self.play(Create(height), FadeIn(dot, scale=2))
-            self.wait(PAUSE)
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
