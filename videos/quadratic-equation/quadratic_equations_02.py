@@ -16,7 +16,7 @@ Each Scene class is one section of the video, in this order:
     Question213     Question (2.1.3) match abc and abc/D with graphs (matrix match), then the outro
 
 Render one scene:
-    manim -pql videos/quadratic-equations-02/quadratic_equations_02.py ParabolaParts
+    manim -pql videos/quadratic-equation/quadratic_equations_02.py ParabolaParts
 """
 
 import numpy as np
