@@ -426,7 +426,12 @@ class VertexHeight(Scene):
 # (only the x-axis matters here, so the y-axis is left out)
 # ----------------------------------------------------------------------------
 class DCases(Scene):
+    # When each step starts, in seconds from the start of this clip's voiceover.
+    # Only the three conclusions are spoken; everything before them is paced to finish by "below".
+    CUES = {"below": 22.6, "on": 25.4, "above": 28.0, "end": 48.84}
+
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, r"(v) $D$ decides how many times the graph meets the $x$-axis")
         bring_in_headings(self, heads, carried=1)
 
@@ -480,24 +485,23 @@ class DCases(Scene):
         for r in range(2):
             for c in range(3):
                 ax, labels, graph, label = cells[r][c]
-                self.play(Write(label), run_time=0.8)
-                self.play(Create(ax), FadeIn(labels), run_time=0.6)
+                self.play(Write(label), Create(ax), FadeIn(labels), run_time=0.8)
                 self.play(Create(graph), FadeIn(root_dots[3 * r + c], scale=2), run_time=1)
-                self.wait(PAUSE)
-        self.play(Write(captions))
-        self.wait(READ)
+                self.wait(0.6)
+        self.play(Write(captions), run_time=1.2)
+        self.wait(1.0)
 
         # Every pair of signs becomes one product term
         for product, label in zip(product_labels, case_labels):
             product.move_to(label)
-        self.play(FadeOut(captions))
+        self.play(FadeOut(captions), run_time=0.5)
         self.play(*[ReplacementTransform(label, product)
-                    for label, product in zip(case_labels, product_labels)], run_time=2)
-        self.wait(PAUSE)
+                    for label, product in zip(case_labels, product_labels)], run_time=1.5)
+        self.wait(0.6)
 
         # Make room under the grid for the conclusion
         on_screen = Group(*[m for m in self.mobjects if m is not heads])
-        self.play(on_screen.animate.scale(0.8).next_to(heads, DOWN, buff=0.2))
+        self.play(on_screen.animate.scale(0.8).next_to(heads, DOWN, buff=0.2), run_time=0.8)
 
         conclusion = VGroup(*[
             Tex(t, font_size=28) for t in [
@@ -513,17 +517,18 @@ class DCases(Scene):
 
         # Circle the two graphs of each case (aD > 0, then = 0, then < 0), then let the circles fade
         flat_cells = [cell for row in cells for cell in row]
-        for line, sign in zip(conclusion, [1, 0, -1]):
+        for name, line, sign in zip(["below", "on", "above"], conclusion, [1, 0, -1]):
             rings = VGroup(*[
                 SurroundingRectangle(VGroup(flat_cells[i][0], flat_cells[i][2], product_labels[i]),
                                      color=HIGHLIGHT, corner_radius=0.25, buff=0.12)
                 for i, p in enumerate(products) if p == sign
             ])
-            self.play(Create(rings), Write(line))
+            cue(name)
+            self.play(Create(rings), Write(line), run_time=0.8)
             self.wait(1)
-            self.play(FadeOut(rings))
+            self.play(FadeOut(rings), run_time=0.6)
         self.play(FadeIn(reason))
-        self.wait(READ)
+        cue("end")
 
 
 # ----------------------------------------------------------------------------
