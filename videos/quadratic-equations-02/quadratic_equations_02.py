@@ -536,8 +536,11 @@ class DCases(Scene):
 # ----------------------------------------------------------------------------
 class Question211(Scene):
     """Signs of a, b, c and D from a graph."""
+    # When each step starts, in seconds from the start of this clip's voiceover
+    CUES = {"a": 9.0, "b": 16.95, "D": 26.7, "c": 47.2, "end": 53.26}
 
     def construct(self):
+        cue = lambda name: wait_until(self, self.CUES[name])
         heads = headings(TOPIC_2, "Question")
         question = Tex(r"From the graph of $y = ax^2 + bx + c$, find the signs of $a$, $b$, $c$ and $D$.",
                        font_size=30)
@@ -551,16 +554,15 @@ class Question211(Scene):
         VGroup(ax, labels, graph).next_to(question, DOWN, buff=0.5).to_edge(LEFT, buff=0.5)
 
         bring_in_headings(self, heads, carried=1)
-        self.play(Write(question))
-        self.play(Create(ax), FadeIn(labels))
-        self.play(Create(graph), run_time=1.5)
-        self.wait(TRY_IT)
+        self.play(Write(question), run_time=1.2)
+        self.play(Create(ax), FadeIn(labels), run_time=0.6)
+        self.play(Create(graph), run_time=1.0)
 
         steps = VGroup(
             step(r"Opens downward", r"$\Rightarrow a < 0$"),
             step(r"Vertex right of the $y$-axis",
                  r"$\Rightarrow -\dfrac{b}{2a} > 0$ or $ab < 0$",
-                 r"$\Rightarrow b > 0$"),
+                 r"$\Rightarrow b > 0$*"),
             step(r"Vertex above the $x$-axis (it cuts the $x$-axis twice)",
                  r"$\Rightarrow -\dfrac{D}{4a} > 0$ or $aD < 0$",
                  r"$\Rightarrow D > 0$"),
@@ -577,16 +579,21 @@ class Question211(Scene):
         roots = VGroup(*[Dot(ax.c2p(h + s * np.sqrt(k), 0), color=HIGHLIGHT) for s in (-1, 1)])
         y_int = Dot(ax.c2p(0, f(0)), color=HIGHLIGHT)
 
+        # The voiceover says b < 0 here by mistake; this note corrects it on screen
+        correction = Tex(r"*opposite sign $\Rightarrow b > 0$", font_size=26, color=HIGHLIGHT)
+        correction.to_corner(DL, buff=0.35)
+
+        cue("a")
         self.play(Write(steps[0]), Indicate(graph, color=HIGHLIGHT))
-        self.wait(READ)
+        cue("b")
         self.play(Write(steps[1]), Create(axis_line), FadeIn(vertex, scale=2))
-        self.wait(READ)
+        self.play(FadeIn(correction))
+        cue("D")
         self.play(Write(steps[2]), FadeOut(axis_line), Create(height), FadeIn(roots, scale=2))
-        self.wait(READ)
+        cue("c")
         self.play(Write(steps[3]), FadeIn(y_int, scale=2))
-        self.wait(READ)
         self.play(Write(answer), Create(box))
-        self.wait(READ)
+        cue("end")
 
 
 class Question212(Scene):
